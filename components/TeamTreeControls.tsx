@@ -40,6 +40,7 @@ export function TeamTreeControls({ options, selected, teamLogos, label = 'Team',
         onChange={setTeam}
         placeholder="Choose a team"
         logos={Object.fromEntries(options.filter(o => teamLogos[o.tag]).map(o => [o.label, teamLogos[o.tag]]))}
+        searchText={Object.fromEntries(options.filter(o => o.name).map(o => [o.label, o.name!]))}
       />
   );
 }

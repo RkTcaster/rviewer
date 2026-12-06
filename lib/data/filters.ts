@@ -93,7 +93,7 @@ export async function getTeamOptions(tour: string | undefined, all: boolean, tag
   const options = ids
     .map(id => {
       const key = keyById(id), shown = teamLabel(key);
-      return { id, tag: key, label: count[shown] > 1 ? `${shown} · ${byId.get(id)?.name ?? id}` : shown };
+      return { id, tag: key, label: count[shown] > 1 ? `${shown} · ${byId.get(id)?.name ?? id}` : shown, name: byId.get(id)?.name ?? null };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
   return { options, selected: options.find(o => o.id === selectedId) ?? null };
@@ -115,7 +115,7 @@ export async function getAddableTeams(tour?: string): Promise<TeamOption[]> {
     .filter(id => !byId.get(id)?.relevant)
     .map(id => {
       const tag = keyOf(keys, id)!, shown = teamLabel(tag);
-      return { id, tag, label: byId.get(id)?.name ? `${shown} · ${byId.get(id)!.name}` : shown };
+      return { id, tag, label: byId.get(id)?.name ? `${shown} · ${byId.get(id)!.name}` : shown, name: byId.get(id)?.name ?? null };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
 }

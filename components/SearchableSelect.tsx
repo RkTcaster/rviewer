@@ -11,15 +11,18 @@ interface Props {
   label: string;
   // Opcional: nombre de opción → ruta del logo, mostrado a la izquierda del texto
   logos?: Record<string, string>;
+  // Opcional: nombre de opción → texto extra que también matchea la búsqueda (ej. nombre del equipo)
+  searchText?: Record<string, string>;
 }
 
-export function SearchableSelect({ options, selected, onChange, onClose, placeholder, label, logos }: Props) {
+export function SearchableSelect({ options, selected, onChange, onClose, placeholder, label, logos, searchText }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const filtered = options.filter(opt => 
-    opt.toLowerCase().includes(search.toLowerCase())
+  const q = search.toLowerCase();
+  const filtered = options.filter(opt =>
+    opt.toLowerCase().includes(q) || searchText?.[opt]?.toLowerCase().includes(q)
   );
 
   // Cerrar el dropdown es la señal de "terminé de elegir": aplica sin esperar el debounce.

@@ -490,7 +490,7 @@ export type TeamCompareData = {
 // One team's DashboardData on the new main filter (Compare Stats)
 export type TeamDashboardData = Omit<DashboardData, 'lastMatchData'> & { series: number; draftSeries: number };
 // A team of the Team select, by vlr id; `label` = tricode, plus the name when another option shares it
-export type TeamOption = { id: string; tag: string; label: string };
+export type TeamOption = { id: string; tag: string; label: string; name: string | null };
 
 export type DashboardData = {
   mapStats: MapStat[];
