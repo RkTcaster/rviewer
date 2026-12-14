@@ -22,12 +22,13 @@ interface Props {
 
 // Etiqueta, color y logo (public/region) por region (mismos colores que Neon Dependency / Post Pistol Force).
 // El color y logo de reg_4 son los de global, y se reusan para "All regions".
-const REGION_META: Record<string, { label: string; color: string; logo: string }> = {
+const REGION_META: Record<string, { label: string; color: string; logo?: string }> = {
   reg_0: { label: 'Americas', color: '#FF570C', logo: '/region/americas.png' },
   reg_1: { label: 'EMEA', color: '#D5FF1D', logo: '/region/emea.png' },
   reg_2: { label: 'China', color: '#E73056', logo: '/region/china.png' },
   reg_3: { label: 'Pacific', color: '#01D2D7', logo: '/region/pacific.png' },
   reg_4: { label: 'Global', color: '#9464F6', logo: '/region/global.png' },
+  off_season: { label: 'Off Season', color: '#9ca3af' },
 };
 const REGION_ORDER = Object.keys(REGION_META);
 const FALLBACK_COLOR = '#9ca3af';

@@ -39,6 +39,7 @@ interface Props {
 const REGION_ORDER = ['americas', 'emea', 'pacific', 'china', 'global'];
 const REGION_LABELS: Record<string, string> = {
   americas: 'Americas', emea: 'EMEA', pacific: 'Pacific', china: 'China', global: 'International',
+  off_season: 'Off Season', // not in `regions`: set by getTournamentTree; no logo, sorts last
 };
 // Chronological order inside a season; unknown stages go last
 const STAGE_ORDER = ['open_qualifier', 'closed_qualifier', 'kickoff', 'masters', 'stage_1', 'stage_2', 'ewc', 'champions', 'game_changers'];
@@ -325,7 +326,8 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
 
       {tourChips.length > 0 && row('Tournament', tourChips.map(({ key, group }) => {
         const t = group[0];
-        const yearPrefix = multiYear && t.year ? `${t.year} ` : '';
+        // Off season chips show the event name, which already has its own year
+        const yearPrefix = multiYear && t.year && t.reg_id !== 'off_season' ? `${t.year} ` : '';
         if (isGrouped(t)) {
           const stageLabel = STAGE_LABELS[t.stage!] ?? t.stage!;
           // Menu: one entry per circuit stage the qualifiers feed, in circuit order ("Kickoff
