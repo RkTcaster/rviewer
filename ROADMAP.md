@@ -591,6 +591,10 @@ A main filter meant to replace the per-page one on almost every page, tried firs
   in both menus (`public/flags/`, `SUBREGION_FLAGS` by subregion name without case or spaces). The region chips' subregion menu stays as is: the stage is picked
   from the Tournament row, the place from the Region row. Goal: Open /
   Closed / Kickoff; Closed joins the list when closed qualifiers arrive.
+  Off season events (2026-12-14): every tournament with `stage = 'off_season'` (set by vlr-scraper),
+  global or regional, goes under an "Off Season" chip in the Region row whose `▾ a/b` menu lists the
+  events, with `public/tournament/<tour_id>.png` as logo when listed in `TOURNAMENT_LOGOS`, else
+  their region's; they have no chip in the Tournament row. A tournament without stage stays in its region.
   Plus From / To, Bo3 / Bo5 and Relevant / All teams. No quick
   tournament chips, no region chips, no Last X, no team chip panel.
 - **Default**: every tournament of the latest season (2026 starts off). Since 23/11/2026, only the

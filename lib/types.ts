@@ -50,10 +50,12 @@ export type Tournament = {
 
 // A `tournament` row with the hierarchy the main filter (Stats Rank v2) groups by:
 // year → region → subregion → tournament. subregion only exists for qualifiers.
+// reg_id is the made-up 'off_season' for stage 'off_season'; origin_reg_id is always the real one.
 export type TournamentNode = {
   tour_id: string;
   event: string;
   reg_id: string;
+  origin_reg_id: string;
   year: number | null;
   subregion: string | null;
   stage: string | null;

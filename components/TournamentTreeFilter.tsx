@@ -4,7 +4,8 @@
 // (URL `tour`); the upper levels are bulk toggles over the tournaments under them, painted
 // active (all selected), partial (some) or off. Each row only shows what hangs from an active
 // chip above, so what is visible is what is selected. Subregions have no row of their own: they
-// live in a menu opened from the ▾ of their region chip.
+// live in a menu opened from the ▾ of their region chip. The Off Season chip's menu lists its
+// events instead, which don't show in the Tournament row.
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Region, TeamOption, TournamentNode } from '@/lib/types';
@@ -65,6 +66,9 @@ function tourLabel(t: TournamentNode): string {
 // toggle every tournament of that stage in the year (all regions / one region), whatever the
 // Region row and the subregion menus say, the same way a region chip toggles the whole region
 const GROUPED_STAGES = ['open_qualifier', 'closed_qualifier'];
+// Off season events with a logo of their own, at public/tournament/<tour_id>.png (the server can't
+// list public/, so each one is added here); the rest show their region's logo
+const TOURNAMENT_LOGOS = ['red_bull_home_ground_2026'];
 // Flag per subregion (lib/subregionFlags)
 const subregionFlag = (subregion: string | null) => {
   const file = subregionFlagFile(subregion);
@@ -155,6 +159,7 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
   const isGrouped = (t: TournamentNode) => !!t.stage && GROUPED_STAGES.includes(t.stage);
   const tourChips: { key: string; group: TournamentNode[] }[] = [];
   for (const t of inYears) {
+    if (t.reg_id === 'off_season') continue; // picked from the menu of the Off Season chip
     if (!isGrouped(t) && !visibleTours.includes(t)) continue;
     const key = isGrouped(t) ? `${t.year}|${t.stage}` : t.tour_id;
     const chip = tourChips.find(c => c.key === key);
@@ -319,6 +324,12 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
 
       {regionIds.length > 0 && row('Region', regionIds.map(r => {
         const group = inYears.filter(t => t.reg_id === r);
+        if (r === 'off_season') {
+          return menuChip(`region:${r}`, group, regionLabel(r), 'Events',
+            group.map(t => ({ key: t.tour_id, logo: TOURNAMENT_LOGOS.includes(t.tour_id)
+              ? <img src={`/tournament/${t.tour_id}.png`} alt="" className="w-4 h-4 object-contain shrink-0" />
+              : regionLogo(t.origin_reg_id), label: capitalize(t.event), group: [t] })));
+        }
         const subs = [...new Set(group.map(t => t.subregion).filter((s): s is string => !!s))].sort();
         return menuChip(`region:${r}`, group, <>{regionLogo(r)}{regionLabel(r)}</>, 'Subregions',
           subs.map(s => ({ key: s, logo: subregionFlag(s), label: s, group: group.filter(t => t.subregion === s) })));
@@ -326,8 +337,7 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
 
       {tourChips.length > 0 && row('Tournament', tourChips.map(({ key, group }) => {
         const t = group[0];
-        // Off season chips show the event name, which already has its own year
-        const yearPrefix = multiYear && t.year && t.reg_id !== 'off_season' ? `${t.year} ` : '';
+        const yearPrefix = multiYear && t.year ? `${t.year} ` : '';
         if (isGrouped(t)) {
           const stageLabel = STAGE_LABELS[t.stage!] ?? t.stage!;
           // Menu: one entry per circuit stage the qualifiers feed, in circuit order ("Kickoff
