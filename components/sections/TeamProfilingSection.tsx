@@ -33,25 +33,29 @@ const MAX_TEAMS = SLOT_COLORS.length;
 const rate = ([n, d]: [number, number]) => d === 0 ? null : n / d;
 const pctLabel = ([n, d]: [number, number]) => d === 0 ? '—' : `${Math.round((n / d) * 100)}%`;
 const countLabel = ([n, d]: [number, number]) => d === 0 ? '' : `${n}/${d}`;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const secs = (v: number) => `${Math.round(v)} s`;
+const two = (v: number) => v.toFixed(2);
 
 // raw: the figure scaled min-max; higherOut: whether a higher raw value goes outside;
-// show: the value always shown; detail: its counts, only with Detail info
+// show: the value always shown; detail: its counts, only with Detail info; fmt: a raw value
+// (the average of the teams shown, next to the axis label)
+// ORBS (p.orbs, p.orbFracture) is still computed by getTeamProfiling but left out of the chart for now
 type Axis = {
   key: string; label: string; raw: (p: TeamProfile) => number | null; higherOut: boolean;
-  show: (p: TeamProfile) => string; detail: (p: TeamProfile) => string;
+  show: (p: TeamProfile) => string; detail: (p: TeamProfile) => string; fmt: (v: number) => string;
 };
 const AXES: Axis[] = [
-  { key: 'atk', label: 'ATK WR', raw: p => rate(p.atk), higherOut: true, show: p => pctLabel(p.atk), detail: p => countLabel(p.atk) },
-  { key: 'def', label: 'DEF WR', raw: p => rate(p.def), higherOut: true, show: p => pctLabel(p.def), detail: p => countLabel(p.def) },
-  { key: 'fk', label: 'FK EFF', raw: p => rate(p.fk), higherOut: true, show: p => pctLabel(p.fk), detail: p => countLabel(p.fk) },
-  { key: 'op', label: 'OP USE', raw: p => rate(p.op), higherOut: true, show: p => pctLabel(p.op), detail: p => countLabel(p.op) },
+  { key: 'atk', label: 'ATK WR', raw: p => rate(p.atk), higherOut: true, show: p => pctLabel(p.atk), detail: p => countLabel(p.atk), fmt: pct },
+  { key: 'def', label: 'DEF WR', raw: p => rate(p.def), higherOut: true, show: p => pctLabel(p.def), detail: p => countLabel(p.def), fmt: pct },
+  { key: 'fk', label: 'FK EFF', raw: p => rate(p.fk), higherOut: true, show: p => pctLabel(p.fk), detail: p => countLabel(p.fk), fmt: pct },
+  { key: 'op', label: 'OP USE', raw: p => rate(p.op), higherOut: true, show: p => pctLabel(p.op), detail: p => countLabel(p.op), fmt: pct },
   { key: 'speed', label: 'ATK SPD', raw: p => p.plantMedian, higherOut: false,
-    show: p => p.plantMedian === null ? '—' : `${Math.round(p.plantMedian)} s`,
-    detail: p => p.plantMedian === null ? '' : `median plant, ${p.plants} plants` },
+    show: p => p.plantMedian === null ? '—' : secs(p.plantMedian),
+    detail: p => p.plantMedian === null ? '' : `median plant, ${p.plants} plants`, fmt: secs },
   { key: 'meta', label: 'OFFMETA', raw: p => p.meta, higherOut: true,
-    show: p => p.meta === null ? '—' : p.meta.toFixed(2),
-    detail: p => p.meta === null ? '' : `${p.metaMaps} maps` },
-  { key: 'orbs', label: 'ORBS', raw: p => rate(p.orbs), higherOut: true, show: p => pctLabel(p.orbs), detail: p => countLabel(p.orbs) },
+    show: p => p.meta === null ? '—' : two(p.meta),
+    detail: p => p.meta === null ? '' : `${p.metaMaps} maps`, fmt: two },
 ];
 
 const LEGEND = (
@@ -60,7 +64,8 @@ const LEGEND = (
       <dt className="font-bold text-gray-100">Scale</dt>
       <dd className="text-gray-400">
         Each axis is scaled over the teams shown: worst 0, best 1 (last number with Detail info). The
-        highest of the compared teams is green.
+        highest of the compared teams is green. In brackets next to each axis, the average of the
+        teams shown (each team counts the same).
       </dd>
     </div>
     <div>
@@ -84,15 +89,6 @@ const LEGEND = (
       <dd className="text-gray-400">
         Per map, half the summed gap between the team&apos;s and the teams shown&apos; agent pick rates,
         over 5 agents (0 = same picks, 1 = nothing in common), averaged over the team&apos;s maps.
-      </dd>
-    </div>
-    <div>
-      <dt className="font-bold text-gray-100">ORBS</dt>
-      <dd className="text-gray-400">
-        Ultimate orbs taken over the orbs there were: 2 per round, 4 on Fracture. Only rounds with
-        GRID data (VCT 2026, Masters, Champions, Game Changers; not the qualifiers or Pacific Stage 1);
-        — without it. With Fracture in the selection the figure may not be representative, since its
-        rounds have 4 orbs.
       </dd>
     </div>
     <div>
@@ -164,8 +160,15 @@ export function TeamProfilingSection({ data, teamLogos = {}, hasTour = false, fi
     });
   }
 
+  // Average of the teams shown per axis (plain mean: each team counts the same), next to the axis
+  // label and, with Detail info, in the table
+  const avgs: Record<string, string | null> = Object.fromEntries(AXES.map(axis => {
+    const values = teams.map(t => axis.raw(data.teams[t])).filter((v): v is number => v !== null);
+    return [axis.key, values.length ? axis.fmt(values.reduce((s, v) => s + v, 0) / values.length) : null];
+  }));
   const chartData: ChartRow[] = AXES.map(axis => {
-    const row: ChartRow = { axis: axis.key, label: axis.label };
+    const avg = avgs[axis.key];
+    const row: ChartRow = { axis: axis.key, label: avg === null ? axis.label : `${axis.label} (${avg})` };
     for (const { team, slot } of shown) row[`s${slot}`] = scaled[team][axis.key] ?? 0;
     return row;
   });
@@ -180,11 +183,6 @@ export function TeamProfilingSection({ data, teamLogos = {}, hasTour = false, fi
     <div className="flex flex-col gap-4">
       {missing(data.buySeries, 'Buy data (OP USE)', 'round_buy')}
       {missing(data.roundDataSeries, 'Round data (FK EFF, ATK SPD)', 'round_summary / round_events')}
-      {teams.some(t => data.teams[t].orbFracture > 0) && (
-        <p className="px-1 text-xs text-gray-400">
-          ORBS: Fracture is in the selection and its rounds have 4 orbs instead of 2, so the figure may not be representative
-        </p>
-      )}
 
       {/* Team picker: up to 3 */}
       <div className="flex flex-col gap-2">
@@ -283,6 +281,9 @@ export function TeamProfilingSection({ data, teamLogos = {}, hasTour = false, fi
                       </span>
                     </th>
                   ))}
+                  {showDetail && (
+                    <th className="text-left pb-2 pr-4 text-[11px] font-bold uppercase tracking-wide text-gray-500">Avg</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -307,6 +308,9 @@ export function TeamProfilingSection({ data, teamLogos = {}, hasTour = false, fi
                         </td>
                       );
                     })}
+                    {showDetail && (
+                      <td className="py-1.5 pr-4 whitespace-nowrap align-top text-gray-400">{avgs[axis.key] ?? '—'}</td>
+                    )}
                   </tr>
                   );
                 })}
