@@ -9,6 +9,9 @@ import { teamLabel } from '../teamKey';
 // Off season events shown under the season they lead into instead of their calendar year. Kept here
 // because the scraper overwrites `tournament.year` on each upload.
 const SEASON_OVERRIDE: Record<string, number> = { red_bull_home_ground_2026: 2027 };
+// Off season events vlr-scraper still uploads without stage (handoff/VLR_SCRAPER_OFF_SEASON.md):
+// remove each one once its row comes with stage 'off_season'
+const STAGE_OVERRIDE: Record<string, string> = { red_bull_home_ground_2026: 'off_season' };
 
 // Every tournament with its hierarchy columns, reduced ones included (Stats Rank v2 reads their
 // series from round_info, not draft). A row the scraper uploads before year is filled by hand
@@ -19,7 +22,7 @@ const SEASON_OVERRIDE: Record<string, number> = { red_bull_home_ground_2026: 202
 // Errors throw inside the cached function so a failed query isn't cached as [] (see ROADMAP 7.3).
 // `tournament` and `teams` are also edited by hand in Supabase, which doesn't move the last
 // round_info date `versioned` keys on: cached 5 minutes instead, so an edit shows up soon.
-const getTournamentTreeCached = unstable_cache(getTournamentTree_impl, ['tournament-tree-v6'], { revalidate: 300 });
+const getTournamentTreeCached = unstable_cache(getTournamentTree_impl, ['tournament-tree-v7'], { revalidate: 300 });
 export async function getTournamentTree(): Promise<TournamentNode[]> {
   try { return await getTournamentTreeCached(); } catch (error) {
     console.error('[getTournamentTree] Supabase error:', error);
@@ -31,7 +34,7 @@ async function getTournamentTree_impl(): Promise<TournamentNode[]> {
     .from('tournament')
     .select('tour_id, event, reg_id, year, subregion, stage');
   if (error) throw error;
-  return (data ?? []).map(t => ({
+  return (data ?? []).map(t => ({ ...t, stage: t.stage ?? STAGE_OVERRIDE[t.tour_id] ?? null })).map(t => ({
     ...t,
     reg_id: t.stage === 'off_season' ? 'off_season' : t.reg_id,
     origin_reg_id: t.reg_id,
