@@ -3,7 +3,7 @@
 const SUBREGION_FLAGS: Record<string, string> = {
   brazil: 'br', china: 'cn', europe: 'eu', japan: 'jp', korea: 'kr', mena: 'mena', northamerica: 'na',
   latamnorth: 'latamnorth', latamsouth: 'latamsouth', latamnorthsouth: 'latamnorthsouth', latam: 'latamnorthsouth',
-  sea: 'sea', southeastasia: 'sea', turkey: 'turrkiye', turkiye: 'turrkiye', türkiye: 'turrkiye',
+  sea: 'sea', southeastasia: 'sea', indonesia: 'id', vietnam: 'vn', thailand: 'th', oceania: 'oce', southasia: 'sa', turkey: 'turrkiye', turkiye: 'turrkiye', türkiye: 'turrkiye',
 };
 export const subregionFlagFile = (subregion: string | null | undefined): string | null => {
   const file = subregion && SUBREGION_FLAGS[subregion.toLowerCase().replace(/[^a-zü]/g, '')];

@@ -493,7 +493,7 @@ sites A 11 / B 13 / C 15. Still open:
 ## Phase 11 — Qualifier data and DB-driven defaults
 
 From 2027 vlr-scraper also loads qualifiers, which come **without draft** (no picks, bans or
-decider). Details from the scraper side: `handoff/RKTDATA_MATCH_FORMAT.md` (local, gitignored).
+decider). Details from the scraper side: `handoff/terminada/RKTDATA_MATCH_FORMAT.md` (local, gitignored).
 A single qualifier brings ~255 tier 2-3 teams, so presenting the data needs a big restructure:
 the default view has to keep showing the league teams, with the rest behind a filter.
 
@@ -601,7 +601,7 @@ A main filter meant to replace the per-page one on almost every page, tried firs
   latest season's tournaments with `stage = 'closed_qualifier'`, on every page of the new filter
   (Compare and the one-team pages too); with no closed in that season nothing is selected.
 - **Metadata**: `tournament.year / subregion / stage`, filled by hand in Supabase
-  (`handoff/STATS_RANK_V2.sql`, local). Subregion only for qualifiers. A row without `year`
+  (`handoff/terminada/STATS_RANK_V2.sql`, local). Subregion only for qualifiers. A row without `year`
   falls back to the season in its `tour_id`.
 - **Series from `round_info`**, not `draft` (`getAllSeriesIds`, `allSeries: true` in
   `getTournamentRankings` / `getTournamentEconomy`), so qualifiers without draft count — the first
@@ -889,7 +889,7 @@ Still open:
   for colors). Same table as before on 2027 and 2026; 2027 default 627 → 170 series, 13 s → 4.8 s
   uncached. For a closed qualifier: mark the open teams that made it as `relevant`.
 - **12.7 Relevant by vlr team id** (nov 2026, `team_id_vlr` phase 1 of vlr-scraper,
-  `handoff/RKTDATA_TEAM_ID_VLR.md`): `getRelevantTeams` returns `teams.team_id_vlr` and
+  `handoff/terminada/RKTDATA_TEAM_ID_VLR.md`): `getRelevantTeams` returns `teams.team_id_vlr` and
   `getAllSeriesIds` matches it against `round_info.team_a_id_vlr` / `team_b_id_vlr`, so a
   qualifier team sharing a league tricode (Made in Brampton / MIBR, 100Throwers / 100T) no longer
   brings its series into Relevant. The team lists (`fixedTeams`) come from `getRelevantTags(tour)`:
@@ -899,13 +899,13 @@ Still open:
   open (113, 26). Today both rows of each shared tricode are still `relevant`, so MIBR / 100T
   still show in 2027; with only the league row marked the same count gives 169 series, 32 teams
   and none of MIBR / 100T / FUR / NOVA / TS.
-  Still by tricode (needs phase 2, asked in `handoff/VLR_SCRAPER_TEAM_ID_FASE_2.md`): the stats
+  Still by tricode (needs phase 2, asked in `handoff/terminada/VLR_SCRAPER_TEAM_ID_FASE_2.md`): the stats
   themselves, so two teams with the same tricode inside one selection (All teams with
   qualifiers) add up in one row; region, logo. Also found: `round_info` had 5 maps of
   `vct_2026_pacific_stage_1` twice (series 644656 and 644659, the copy with null ids), which
   counted double for TS, NS and DRX. Fixed by the scraper (checked 2026-11-13: no `round_info`
   row with a null id left; Pacific Stage 1 has 2289 rounds in `round_info` and `round_buy`).
-- **12.8 Stats by vlr team id** (2026-11-15, `handoff/RKTDATA_TAG_VS_TEAM_ID.md`): every row keeps
+- **12.8 Stats by vlr team id** (2026-11-15, `handoff/terminada/RKTDATA_TAG_VS_TEAM_ID.md`): every row keeps
   the tag the team had in that match (XXXM → MPMT mid-qualifier; 8 teams so far) and different
   teams share tags, so grouping by the tag columns split one team in two and merged homonyms.
   Now the data layer reads the `*_id_vlr` columns and turns each id into a **team key**
@@ -925,7 +925,7 @@ Still open:
   longest maps, top performances, `getMapStats`, `getTeams` / `getTours`) and the Veto Predictor
   model; the unused `allSeries = false` branches of `lib/data/agents.ts`.
   `player_performance.team_id_vlr` has 22 nulls (2026-11-15): those rows drop out of retake /
-  post-plant (to report to vlr-scraper).
+  post-plant (China data as vlr publishes it: closed by the user on 2026-12-21, not fixable on our side).
 - **12.6 Relevant teams wiped** ✅ (reloaded, 2026-11-13): the list now follows the circuit stage
   (opens → closed → Kickoff → Cups), about 48–60 teams once complete. 15 relevant on 2026-11-13 is
   expected: two EMEA / Americas opens are still to come and nothing of China / Pacific is loaded.
@@ -933,7 +933,7 @@ Still open:
   `teams` had `relevant = false` (972 teams, was 96 true / 921), most likely a vlr-scraper upload
   of `teams` during the `team_id_vlr` work (item 5 of `handoff/VLR_SCRAPER_TEAM_ID_Y_DATOS.md`).
   The user is reloading the list by hand, better curated (tooltip: teams qualified to the Closed
-  qualifiers, plus the league teams). `handoff/STATS_RANK_V2.sql` is the old snapshot (2026 league +
+  qualifiers, plus the league teams). `handoff/terminada/STATS_RANK_V2.sql` is the old snapshot (2026 league +
   top 8 of 4 opens, no Brazil / MENA). Next session:
   - Check with `node scripts/data-audit.mjs` ("N teams, M relevant") that the new list is in and
     that a scraper upload didn't wipe it again.
@@ -993,7 +993,7 @@ Not checked in a browser (chart hover, chips).
 
 Update (2026-11-21/22):
 - **ORBS axis** (quality, more is better): ultimate orbs taken / orbs there were (2 per round, 4 on
-  Fracture), only rounds with `team_orbs` rows (GRID, see `handoff/RKTDATA_TEAM_ORBS.md`); from
+  Fracture), only rounds with `team_orbs` rows (GRID, see `handoff/terminada/RKTDATA_TEAM_ORBS.md`); from
   `getTournamentRankings` (`orbs` / `orbCap` / `orbFracture`, cache v13, by-map v2). Same figure in
   Stats Rank as "Orb Capture" (last Overall column). Legend note in both, plus a visible line when
   the selection has Fracture. Verified on Americas Kickoff 2026: 12/12 teams equal to the CSV hand

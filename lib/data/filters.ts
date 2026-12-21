@@ -15,6 +15,11 @@ const SEASON_OVERRIDE: Record<string, number> = {
   radiant_international_invitational_2026: 2027,
   sen_city_classic_2026: 2027,
 };
+// Stage forced here for the same reason (the scraper overwrites `tournament.stage`): EWC goes to
+// the Off Season chip, in its own year
+const STAGE_OVERRIDE: Record<string, string> = {
+  esports_world_cup_2026: 'off_season',
+};
 
 // Every tournament with its hierarchy columns, reduced ones included (Stats Rank v2 reads their
 // series from round_info, not draft). A row the scraper uploads before year is filled by hand
@@ -25,7 +30,7 @@ const SEASON_OVERRIDE: Record<string, number> = {
 // Errors throw inside the cached function so a failed query isn't cached as [] (see ROADMAP 7.3).
 // `tournament` and `teams` are also edited by hand in Supabase, which doesn't move the last
 // round_info date `versioned` keys on: cached 5 minutes instead, so an edit shows up soon.
-const getTournamentTreeCached = unstable_cache(getTournamentTree_impl, ['tournament-tree-v8'], { revalidate: 300 });
+const getTournamentTreeCached = unstable_cache(getTournamentTree_impl, ['tournament-tree-v9'], { revalidate: 300 });
 export async function getTournamentTree(): Promise<TournamentNode[]> {
   try { return await getTournamentTreeCached(); } catch (error) {
     console.error('[getTournamentTree] Supabase error:', error);
@@ -37,7 +42,7 @@ async function getTournamentTree_impl(): Promise<TournamentNode[]> {
     .from('tournament')
     .select('tour_id, event, reg_id, year, subregion, stage');
   if (error) throw error;
-  return (data ?? []).map(t => ({
+  return (data ?? []).map(t => ({ ...t, stage: STAGE_OVERRIDE[t.tour_id] ?? t.stage })).map(t => ({
     ...t,
     reg_id: t.stage === 'off_season' ? 'off_season' : t.reg_id,
     origin_reg_id: t.reg_id,

@@ -35,7 +35,7 @@ async function fetchAll(table, cols, filter = q => q) {
 section('Tournaments');
 const tours = (await fetchAll('tournament', 'tour_id, reg_id, match_format, year, stage, subregion'))
   .sort((a, b) => a.tour_id.localeCompare(b.tour_id));
-const STAGES = ['open_qualifier', 'closed_qualifier', 'kickoff', 'stage_1', 'stage_2', 'masters', 'champions', 'ewc', 'game_changers', 'off_season'];
+const STAGES = ['open_qualifier', 'closed_qualifier', 'final_qualifier', 'kickoff', 'stage_1', 'stage_2', 'masters', 'champions', 'ewc', 'game_changers', 'off_season'];
 for (const t of tours) {
   const isQualifier = t.stage?.endsWith('qualifier');
   if (!t.year) warn(`${t.tour_id}: no year`);

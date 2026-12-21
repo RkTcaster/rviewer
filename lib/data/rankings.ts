@@ -117,7 +117,7 @@ async function loadRankingRows(filters: RankingFilters): Promise<RankingRows | n
       .in('series_id', ids)
       .range(from, to)
   );
-  // Ultimate orbs (GRID, see handoff/RKTDATA_TEAM_ORBS.md): one row per team and round, only
+  // Ultimate orbs (GRID, see handoff/terminada/RKTDATA_TEAM_ORBS.md): one row per team and round, only
   // for the rounds GRID covers; a round without rows has no data, not 0 orbs
   const orbRows = await fetchAllBySeries<OrbRow>(seriesIds, (ids, from, to) =>
     supabase.from('team_orbs')

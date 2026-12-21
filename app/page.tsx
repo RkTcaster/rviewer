@@ -71,7 +71,7 @@ export default async function Page({
   const usesTreeFilter = isStatsRank || isNeonDependency || section === 'map-picks' || section === 'maps-masters' || section === 'agent-picks' || section === 'post-pistol-force' || section === 'meta-shift' || section === 'maps' || isCompare || section === 'series-outcomes' || section === 'operator-use' || section === 'weapon-pick' || section === 'time-site' || section === 'player-stats' || section === 'team-profiling';
   const tourTree = usesTreeFilter ? await getTournamentTree() : [];
   const latestYear = Math.max(...tourTree.map(t => t.year ?? 0));
-  const v2DefaultTours = tourTree.filter(t => t.year === latestYear && t.stage === 'closed_qualifier').map(t => t.tour_id).join(',');
+  const v2DefaultTours = tourTree.filter(t => t.year === latestYear && (t.stage === 'closed_qualifier' || t.stage === 'final_qualifier')).map(t => t.tour_id).join(',');
   const tour = tourParam !== undefined ? tourParam : usesTreeFilter ? v2DefaultTours : DEFAULT_TOURS.join(',');
   const tour2 = tour2Param !== undefined ? tour2Param : usesTreeFilter ? v2DefaultTours : DEFAULT_TOURS.join(',');
   const hasTour = (tour?.split(',').filter(Boolean).length ?? 0) > 0;

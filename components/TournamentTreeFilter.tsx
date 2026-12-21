@@ -39,13 +39,13 @@ interface Props {
 
 const REGION_ORDER = ['americas', 'emea', 'pacific', 'china', 'global'];
 const REGION_LABELS: Record<string, string> = {
-  americas: 'Americas', emea: 'EMEA', pacific: 'Pacific', china: 'China', global: 'International',
+  americas: 'Americas', emea: 'EMEA', pacific: 'Pacific', china: 'China', global: 'Global',
   off_season: 'Off Season', // not in `regions`: set by getTournamentTree; no logo, sorts last
 };
 // Chronological order inside a season; unknown stages go last
-const STAGE_ORDER = ['open_qualifier', 'closed_qualifier', 'kickoff', 'masters', 'stage_1', 'stage_2', 'ewc', 'champions', 'game_changers'];
+const STAGE_ORDER = ['open_qualifier', 'closed_qualifier', 'final_qualifier', 'kickoff', 'masters', 'stage_1', 'stage_2', 'ewc', 'champions', 'game_changers'];
 const STAGE_LABELS: Record<string, string> = {
-  open_qualifier: 'Open', closed_qualifier: 'Closed', kickoff: 'Kickoff',
+  open_qualifier: 'Open', closed_qualifier: 'Closed', kickoff: 'Kickoff', masters: 'Masters',
   stage_1: 'Stage 1', stage_2: 'Stage 2', ewc: 'EWC', champions: 'Champions', game_changers: 'Game Changers',
 };
 const orderIn = (list: string[], v: string | null) => {
@@ -64,8 +64,30 @@ function tourLabel(t: TournamentNode): string {
 // Stages whose tournaments of one year share a single chip, labeled by the stage alone ("Open"),
 // with a ▾ menu of its regions (logo + name) like the region chips. The chip and each menu entry
 // toggle every tournament of that stage in the year (all regions / one region), whatever the
-// Region row and the subregion menus say, the same way a region chip toggles the whole region
-const GROUPED_STAGES = ['open_qualifier', 'closed_qualifier'];
+// Region row and the subregion menus say, the same way a region chip toggles the whole region.
+// Value = the chip the stage goes to: Stage 1 and Stage 2 share "Stages"
+const GROUPED_STAGES: Record<string, string> = {
+  open_qualifier: 'open_qualifier', closed_qualifier: 'closed_qualifier', kickoff: 'kickoff',
+  // LCQs and LATAM Final (after the closed, several subregions): inside the Closed chip
+  final_qualifier: 'closed_qualifier',
+  stage_1: 'stages', stage_2: 'stages',
+  masters: 'masters', champions: 'champions', game_changers: 'game_changers',
+};
+const QUALIFIER_STAGES = ['open_qualifier', 'closed_qualifier', 'final_qualifier'];
+// Global events: one chip per stage over every year (no year in the label), with the
+// Global logo. Its menu lists each event (Masters Santiago, Masters London); with several
+// years, a year ▶ its events. With a single event it is a plain chip
+const INTERNATIONAL_STAGES = ['masters', 'champions', 'game_changers'];
+// Logo of each Global stage, on its Tournament chip and in the Global menu (global.png is the
+// Masters logo)
+const STAGE_LOGOS: Record<string, string> = {
+  masters: '/region/global.png', champions: '/region/champs.png', game_changers: '/region/gc.png',
+};
+const stageLogo = (stage: string | null) =>
+  stage && STAGE_LOGOS[stage] ? <img src={STAGE_LOGOS[stage]} alt="" className="w-4 h-4 object-contain shrink-0" /> : null;
+// Chip label of a group; Game Changers is "GC" only here (the Global menu keeps the full name)
+const groupLabel = (group: string) =>
+  group === 'stages' ? 'Stages' : group === 'game_changers' ? 'GC' : STAGE_LABELS[group] ?? group;
 // Off season events with a logo of their own, at public/tournament/<tour_id>.png (the server can't
 // list public/, so each one is added here); the rest show their region's logo
 const TOURNAMENT_LOGOS = [
@@ -74,6 +96,7 @@ const TOURNAMENT_LOGOS = [
   'project_blender_2026',
   'radiant_international_invitational_2026',
   'sen_city_classic_2026',
+  'esports_world_cup_2026', // vlr's black logo recolored white, to show on the dark menu
 ];
 // Flag per subregion (lib/subregionFlags)
 const subregionFlag = (subregion: string | null) => {
@@ -85,6 +108,9 @@ const subregionFlag = (subregion: string | null) => {
 // '' when the name doesn't follow that shape.
 const qualifierTarget = (t: TournamentNode) =>
   capitalize(t.event.match(/^vct \d{4}:? \S+ (.+?) - /i)?.[1]?.toLowerCase() ?? '');
+// What follows " - " in the event, for a qualifier without subregion (the LCQs, LATAM Final):
+// "vct 2027 america kickoff - latam final" → "Latam Final"; '' without " - "
+const qualifierPhase = (t: TournamentNode) => capitalize(t.event.split(' - ')[1] ?? '');
 // Circuit order of those targets: Kickoff, then Cup 1, Cup 2…; anything else after them
 const targetOrder = (target: string) =>
   target === 'Kickoff' ? 0 : Number(target.match(/^Cup (\d+)$/)?.[1] ?? 1000);
@@ -153,7 +179,10 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
   const years = [...new Set(tours.map(t => t.year))];
   const activeYears = years.filter(y => isActive(tours.filter(t => t.year === y)));
   const inYears = tours.filter(t => activeYears.includes(t.year));
-  const regionIds = [...new Set(inYears.map(t => t.reg_id))];
+  // In REGION_ORDER whatever the year: with several years on, the Off Season chip (2027) would
+  // otherwise come before the 2026 regions; it is not in the list, so it goes last
+  const regionIds = [...new Set(inYears.map(t => t.reg_id))]
+    .sort((a, b) => orderIn(REGION_ORDER, regionKey(a)) - orderIn(REGION_ORDER, regionKey(b)));
   const activeRegions = regionIds.filter(r => isActive(inYears.filter(t => t.reg_id === r)));
   const inRegions = inYears.filter(t => activeRegions.includes(t.reg_id));
   const subregions = [...new Set(inRegions.map(t => t.subregion).filter((s): s is string => !!s))];
@@ -162,12 +191,14 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
   const multiYear = activeYears.length > 1;
   // One chip per visible tournament, except GROUPED_STAGES: one per year + stage over every
   // tournament of the active years, placed where its first tournament sorts
-  const isGrouped = (t: TournamentNode) => !!t.stage && GROUPED_STAGES.includes(t.stage);
+  const groupOf = (t: TournamentNode) => (t.stage && GROUPED_STAGES[t.stage]) || null;
+  const isGrouped = (t: TournamentNode) => !!groupOf(t);
   const tourChips: { key: string; group: TournamentNode[] }[] = [];
   for (const t of inYears) {
     if (t.reg_id === 'off_season') continue; // picked from the menu of the Off Season chip
     if (!isGrouped(t) && !visibleTours.includes(t)) continue;
-    const key = isGrouped(t) ? `${t.year}|${t.stage}` : t.tour_id;
+    const key = !isGrouped(t) ? t.tour_id
+      : INTERNATIONAL_STAGES.includes(t.stage!) ? groupOf(t)! : `${t.year}|${groupOf(t)}`;
     const chip = tourChips.find(c => c.key === key);
     if (chip) chip.group.push(t); else tourChips.push({ key, group: [t] });
   }
@@ -336,6 +367,19 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
               ? <img src={`/tournament/${t.tour_id}.png`} alt="" className="w-4 h-4 object-contain shrink-0" />
               : regionLogo(t.origin_reg_id), label: capitalize(t.event), group: [t] })));
         }
+        // Global: one entry per stage (Masters ▶ each Masters, EWC, Champions, Game Changers)
+        if (regionKey(r) === 'global') {
+          const stages = [...new Set(group.map(t => t.stage))];
+          return menuChip(`region:${r}`, group, <><img src="/region/global_split.png" alt="" className="w-4 h-4 object-contain shrink-0" />{regionLabel(r)}</>, 'Events', stages.map(s => {
+            const sGroup = group.filter(t => t.stage === s);
+            return {
+              key: s ?? 'none', logo: stageLogo(s), label: (s && STAGE_LABELS[s]) || capitalize(sGroup[0].event), group: sGroup,
+              children: sGroup.length > 1
+                ? sGroup.map(t => ({ key: t.tour_id, label: `${multiYear && t.year ? `${t.year} ` : ''}${tourLabel(t)}`, group: [t] }))
+                : undefined,
+            };
+          }));
+        }
         const subs = [...new Set(group.map(t => t.subregion).filter((s): s is string => !!s))].sort();
         return menuChip(`region:${r}`, group, <>{regionLogo(r)}{regionLabel(r)}</>, 'Subregions',
           subs.map(s => ({ key: s, logo: subregionFlag(s), label: s, group: group.filter(t => t.subregion === s) })));
@@ -345,13 +389,34 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
         const t = group[0];
         const yearPrefix = multiYear && t.year ? `${t.year} ` : '';
         if (isGrouped(t)) {
-          const stageLabel = STAGE_LABELS[t.stage!] ?? t.stage!;
-          // Menu: one entry per circuit stage the qualifiers feed, in circuit order ("Kickoff
+          const stageLabel = groupLabel(groupOf(t)!);
+          // League stages (Kickoff, Stages): one entry per region, one tournament each; under
+          // Stages first Stage 1 / Stage 2 ▶ regions
+          const regionItems = (g: TournamentNode[]): MenuItem[] => [...new Set(g.map(x => x.reg_id))].map(r => ({
+            key: r, logo: regionLogo(r), label: regionLabel(r), group: g.filter(x => x.reg_id === r),
+          }));
+          const stages = [...new Set(group.map(g => g.stage!))];
+          const leagueItems: MenuItem[] = stages.length > 1
+            ? stages.map(s => {
+              const sGroup = group.filter(g => g.stage === s);
+              return { key: s, label: STAGE_LABELS[s] ?? s, group: sGroup, children: regionItems(sGroup) };
+            })
+            : regionItems(group);
+          // Qualifiers' menu: one entry per circuit stage they feed, in circuit order ("Kickoff
           // Open", later "Cup 1 Open"…; no number: the scrape loads a stage's opens 1 and 2 as one
           // event) → regions → each tournament
           const targets = [...new Set(group.map(qualifierTarget))]
             .sort((a, b) => targetOrder(a) - targetOrder(b) || a.localeCompare(b));
-          const numItems = targets.map(target => {
+          const international = INTERNATIONAL_STAGES.includes(t.stage!);
+          const events = (g: TournamentNode[]): MenuItem[] => g.map(x => ({ key: x.tour_id, label: tourLabel(x), group: [x] }));
+          const groupYears = [...new Set(group.map(g => g.year))];
+          const eventItems: MenuItem[] = groupYears.length > 1
+            ? groupYears.map(y => {
+              const yGroup = group.filter(g => g.year === y);
+              return { key: String(y), label: String(y ?? 'No year'), group: yGroup, children: yGroup.length > 1 ? events(yGroup) : undefined };
+            })
+            : group.length > 1 ? events(group) : [];
+          const numItems = international ? eventItems : !QUALIFIER_STAGES.includes(t.stage!) ? leagueItems : targets.map(target => {
             const numGroup = group.filter(g => qualifierTarget(g) === target);
             const regs = [...new Set(numGroup.map(g => g.reg_id))];
             return {
@@ -360,19 +425,20 @@ export function TournamentTreeFilter({ tree, regions, selected, suffix = '', tit
                 const regGroup = numGroup.filter(g => g.reg_id === r);
                 return {
                   key: r, logo: regionLogo(r), label: regionLabel(r), group: regGroup,
-                  children: regGroup.map(g => ({ key: g.tour_id, logo: subregionFlag(g.subregion), label: g.subregion ?? tourLabel(g), group: [g] })),
+                  // Without subregion (LCQ, LATAM Final: several subregions) the region's logo
+                  children: regGroup.map(g => ({ key: g.tour_id, logo: g.subregion ? subregionFlag(g.subregion) : regionLogo(g.reg_id), label: g.subregion ?? (qualifierPhase(g) || tourLabel(g)), group: [g] })),
                 };
               }),
             };
           });
           // The four team regions' logos, toned by what is selected in each (like the Quick
           // Tournament chips): full on, faded partial, grey off or with no tournament of the stage
-          const logos = REGION_ORDER.filter(k => k !== 'global').map(k => {
+          const logos = international ? stageLogo(t.stage) ?? regionLogo(t.reg_id) : REGION_ORDER.filter(k => k !== 'global').map(k => {
             const st = state(group.filter(g => regionKey(g.reg_id) === k));
             const tone = st === 'on' ? '' : st === 'partial' ? 'opacity-70' : 'opacity-40 grayscale';
             return <img key={k} src={`/region/${k}.png`} alt={k} className={`w-4 h-4 object-contain shrink-0 transition-opacity ${tone}`} />;
           });
-          return menuChip(`stage:${key}`, group, <>{logos}<span className="ml-0.5">{yearPrefix}{stageLabel}</span></>, stageLabel, numItems);
+          return menuChip(`stage:${key}`, group, <>{logos}<span className="ml-0.5">{international ? '' : yearPrefix}{stageLabel}</span></>, stageLabel, numItems);
         }
         return (
           <button

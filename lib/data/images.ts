@@ -56,7 +56,7 @@ async function getTeamRegions_impl(tours?: string): Promise<Record<string, strin
 // Subregion per team key, for the rows of the team chips (TeamChipsPanel). `teams.subregion`
 // (filled by hand: league, Pacific and China teams play no qualifier) wins; otherwise the subregion
 // of the qualifiers the team played, those of the selection (`tours`) first. A missing column (before
-// the SQL of handoff/RVIEWER_TEAMS_SUBREGION.md runs) reads as empty. `teams` is edited by hand, so
+// the SQL of handoff/terminada/RVIEWER_TEAMS_SUBREGION.md runs) reads as empty. `teams` is edited by hand, so
 // 5-minute cache like getTeamKeys; errors other than the missing column throw (not cached).
 const getTeamSubregionsCached = unstable_cache(getTeamSubregions_impl, ['team-subregions-v1'], { revalidate: 300 });
 export async function getTeamSubregions(tours?: string): Promise<Record<string, string>> {
