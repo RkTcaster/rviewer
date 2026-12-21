@@ -7,7 +7,7 @@ veto/draft, agent compositions, economy and player stats.
 data ingestion happens separately from CSVs.
 
 - Stack: Next.js 16 (App Router, RSC) · React 19 · TypeScript · Tailwind CSS 4 · Supabase JS · Recharts · TanStack Table · lucide-react
-- Feature planning: [ROADMAP.md](ROADMAP.md)
+- Feature planning: [ROADMAP.md](docs/ROADMAP.md)
 - Style guidelines for LLM-assisted work: [CLAUDE.md](CLAUDE.md)
 
 ---
@@ -186,7 +186,7 @@ recent date in `draft`, and that changes the key of everything wrapped in `versi
 
 - **New code comments in English.** Existing ones are still largely in Spanish and get
   translated opportunistically whenever a file is read or modified — see the "Ongoing" item in
-  [ROADMAP.md](ROADMAP.md). UI strings are in English (unifying the UI language is a roadmap TODO).
+  [ROADMAP.md](docs/ROADMAP.md). UI strings are in English (unifying the UI language is a roadmap TODO).
 - Numbers from Supabase can arrive as `number` or as `string` depending on the scraper: always
   read them through `Number(...)`.
 - Any query that could exceed 1000 rows goes through `fetchAllPages`.

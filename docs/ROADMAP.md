@@ -531,7 +531,7 @@ the default view has to keep showing the league teams, with the rest behind a fi
   relevant teams are shown by default (team selects, rankings, Stats Rank and other table
   sections); an "All teams" filter, off by default, shows the rest. Before building it, check
   that the vlr-scraper upsert (`table_teams.csv`) doesn't overwrite the column (same trap as
-  `team_path`, see `SCRAPER_TEAM_PATH.md`).
+  `team_path`, see `docs/notes/SCRAPER_TEAM_PATH.md`).
 - **11.4 Full / reduced toggle**: a global filter, "Full" (with draft) by default, to include
   series without draft. Draft sections (picks/bans, vetoes, map pick %, Veto Predictor) always
   use `full` only, or reduced series would lower the percentages. The rest has to take its

@@ -1,68 +1,15 @@
 # CLAUDE.md
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+Guía para Claude en rviewer. Cada tema está en su archivo:
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+- Comportamiento al programar: @docs/claude/behavior.md
+- Verificación (sin test runner): @docs/claude/verification.md
+- Git, branches y commits: @docs/claude/git.md
 
-## 1. Think Before Coding
+Docs del proyecto (leer cuando haga falta, no se cargan solos):
+- `docs/ROADMAP.md`: fases y backlog.
+- `docs/veto-predictor/`: integración del Veto Predictor (`REPORT.md`) y del modelo de resultado (`RESULT_REPORT.md`).
+- `docs/notes/`: notas técnicas sueltas (`SCRAPER_TEAM_PATH.md`, `SPEND_ISSUE.md`).
+- En la raíz quedan `README.md`, `NEWS.md` (la app lo lee en runtime) y las notas cross-repo `PREDICTION_MODEL_VETO.md` y `RKTDATA_CAMBIO_PLAYERS.md`.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals. This repo has no test runner, so the closing
-criteria are the ones in README.md and ROADMAP.md:
-- "Add a section" → "`npx tsc --noEmit` + `next build` clean, the section renders with
-  real data for the default tournament, and the numbers match a hand-counted case"
-- "Fix the bug" → "Reproduce it against the real data first, then show the same query
-  returning the corrected figure"
-- "Refactor X" → "Same output before and after, verified on real data"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+Nuevas reglas → agregarlas al archivo del tema, o crear uno nuevo en `docs/claude/` y enlazarlo acá.
