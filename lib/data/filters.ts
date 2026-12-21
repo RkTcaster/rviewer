@@ -15,9 +15,6 @@ const SEASON_OVERRIDE: Record<string, number> = {
   radiant_international_invitational_2026: 2027,
   sen_city_classic_2026: 2027,
 };
-// Off season events vlr-scraper still uploads without stage (handoff/VLR_SCRAPER_OFF_SEASON.md):
-// remove each one once its row comes with stage 'off_season'
-const STAGE_OVERRIDE: Record<string, string> = { red_bull_home_ground_2026: 'off_season' };
 
 // Every tournament with its hierarchy columns, reduced ones included (Stats Rank v2 reads their
 // series from round_info, not draft). A row the scraper uploads before year is filled by hand
@@ -40,7 +37,7 @@ async function getTournamentTree_impl(): Promise<TournamentNode[]> {
     .from('tournament')
     .select('tour_id, event, reg_id, year, subregion, stage');
   if (error) throw error;
-  return (data ?? []).map(t => ({ ...t, stage: t.stage ?? STAGE_OVERRIDE[t.tour_id] ?? null })).map(t => ({
+  return (data ?? []).map(t => ({
     ...t,
     reg_id: t.stage === 'off_season' ? 'off_season' : t.reg_id,
     origin_reg_id: t.reg_id,

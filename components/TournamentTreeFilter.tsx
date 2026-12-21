@@ -68,7 +68,13 @@ function tourLabel(t: TournamentNode): string {
 const GROUPED_STAGES = ['open_qualifier', 'closed_qualifier'];
 // Off season events with a logo of their own, at public/tournament/<tour_id>.png (the server can't
 // list public/, so each one is added here); the rest show their region's logo
-const TOURNAMENT_LOGOS = ['red_bull_home_ground_2026'];
+const TOURNAMENT_LOGOS = [
+  'red_bull_home_ground_2026',
+  'gwangju_esports_series_asia_2026',
+  'project_blender_2026',
+  'radiant_international_invitational_2026',
+  'sen_city_classic_2026',
+];
 // Flag per subregion (lib/subregionFlags)
 const subregionFlag = (subregion: string | null) => {
   const file = subregionFlagFile(subregion);
